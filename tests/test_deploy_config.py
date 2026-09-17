@@ -31,3 +31,12 @@ def test_public_base_url_falls_back_to_request(monkeypatch):
 
 def test_health_ok():
     assert client.get("/v1/health").json()["status"] == "ok"
+
+
+def test_html_pages_are_never_cached():
+    """Atualizações do site precisam aparecer sem Ctrl+F5 para o usuário."""
+    for path in ("/", "/app", "/admin"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        cc = r.headers.get("cache-control", "").lower()
+        assert "no-store" in cc and "no-cache" in cc, (path, cc)

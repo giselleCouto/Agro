@@ -205,19 +205,29 @@ def client_ip(request: Request) -> str:
 # Páginas
 # ---------------------------------------------------------------------------
 
+# o HTML nunca é cacheado: assim toda atualização aparece na hora para o
+# usuário, sem precisar de Ctrl+F5 (as fotos/estáticos seguem cacheáveis)
+NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache", "Expires": "0"}
+
+
+def _page(filename: str) -> FileResponse:
+    return FileResponse(WEB_DIR / filename, headers=NO_CACHE)
+
+
 @app.get("/", include_in_schema=False)
 def landing():
-    return FileResponse(WEB_DIR / "landing.html")
+    return _page("landing.html")
 
 
 @app.get("/app", include_in_schema=False)
 def app_page():
-    return FileResponse(WEB_DIR / "index.html")
+    return _page("index.html")
 
 
 @app.get("/admin", include_in_schema=False)
 def admin_page():
-    return FileResponse(WEB_DIR / "admin.html")
+    return _page("admin.html")
 
 
 # ---------------------------------------------------------------------------
