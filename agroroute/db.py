@@ -288,9 +288,13 @@ class LeadRow(Base):
 
 def normalize_db_url(url: str) -> str:
     """Ajusta a URL para o SQLAlchemy. Railway/Heroku entregam `postgres://`,
-    que o SQLAlchemy não aceita — vira `postgresql://` (dialeto psycopg2)."""
+    que o SQLAlchemy não aceita. E o SQLAlchemy 2.1 trocou o driver padrão de
+    `postgresql://` de psycopg2 para psycopg (v3), que não está instalado — por
+    isso fixamos `postgresql+psycopg2://` sempre que a URL não escolhe driver."""
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
     return url
 
 
