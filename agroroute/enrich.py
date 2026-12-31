@@ -1,7 +1,8 @@
 """Enriquecimento de rotas: elevação, clima real, superfície, pedágios, restrições.
 
 Todas as fontes são plugáveis e cobrem o Brasil inteiro:
-  - Elevação : OpenTopoData (SRTM 30 m) — mesmo dataset do modelo SAJB v3
+  - Elevação : OpenTopoData (SRTM 30 m) — mesmo dataset do modelo SAJB v3;
+               reserva: Open-Meteo (Copernicus 90 m)
   - Clima    : Open-Meteo (chuva acumulada 7 dias + previsão) — sem API key
   - Superfície: tags OSM via GraphHopper `details=[surface]`, ou zonas do tenant
   - Pedágio  : matching geométrico das praças do tenant (base ANTT importável)
@@ -10,6 +11,8 @@ Todas as fontes são plugáveis e cobrem o Brasil inteiro:
 from __future__ import annotations
 
 import asyncio
+import logging
+import time
 from typing import Optional
 
 import httpx
@@ -24,34 +27,83 @@ from .models import (
 )
 
 OPENTOPO_URL = "https://api.opentopodata.org/v1/srtm30m"
+OPENMETEO_ELEV_URL = "https://api.open-meteo.com/v1/elevation"
 OPENMETEO_URL = "https://api.open-meteo.com/v1/forecast"
 ELEVATION_BATCH = 100
 TOLL_MATCH_RADIUS_KM = 0.35
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
 # Elevação (SRTM 30 m)
 # ---------------------------------------------------------------------------
 
+# A API pública do OpenTopoData aceita 1 req/s: a fila vale para o processo todo
+# (todas as rotas e todos os visitantes), não só para os lotes de uma rota.
+_ELEV_INTERVAL_S = 1.1
+_ELEV_MAX_WAIT_S = 12.0        # fila maior que isso -> usa a fonte reserva
+_elev_next_slot = 0.0
+_elev_cache: dict[tuple[str, float, float], float] = {}
+_ELEV_CACHE_MAX = 200_000
+
+
+async def _opentopo_batch(chunk: list[tuple], client: httpx.AsyncClient) -> list[float]:
+    global _elev_next_slot
+    locs = "|".join(f"{lat},{lon}" for lat, lon in chunk)
+    for attempt in range(3):
+        now = time.monotonic()
+        slot = max(now, _elev_next_slot)
+        if slot - now > _ELEV_MAX_WAIT_S:
+            raise ValueError("fila de elevação cheia")
+        _elev_next_slot = slot + _ELEV_INTERVAL_S      # reserva a vez antes de esperar
+        await asyncio.sleep(slot - now)
+        r = await client.post(OPENTOPO_URL, json={"locations": locs}, timeout=15)
+        if r.status_code == 429 and attempt < 2:
+            continue
+        r.raise_for_status()
+        return [res["elevation"] for res in r.json()["results"]]
+    raise ValueError("sem resposta")
+
+
+async def _openmeteo_batch(chunk: list[tuple], client: httpx.AsyncClient) -> list[float]:
+    r = await client.get(OPENMETEO_ELEV_URL, timeout=15, params={
+        "latitude": ",".join(str(p[0]) for p in chunk),
+        "longitude": ",".join(str(p[1]) for p in chunk)})
+    r.raise_for_status()
+    return r.json()["elevation"]
+
+
 async def fetch_elevations(
     points: list[list[float]], client: httpx.AsyncClient
 ) -> list[Optional[float]]:
-    """Elevação em metros por ponto; None quando a fonte falha (rota segue plana)."""
-    results: list[Optional[float]] = []
-    for i in range(0, len(points), ELEVATION_BATCH):
-        chunk = points[i : i + ELEVATION_BATCH]
-        locs = "|".join(f"{lat:.6f},{lon:.6f}" for lat, lon in chunk)
+    """Elevação em metros por ponto, tudo ou nada.
+
+    Todos os pontos vêm da MESMA fonte (SRTM; se falhar, Copernicus). Se nenhuma
+    responder por completo, devolve só None: relevo parcial deixaria uma rota
+    plana, portanto falsamente barata, ao lado de outra com subidas.
+    """
+    keys = [(round(lat, 4), round(lon, 4)) for lat, lon in points]   # ~11 m
+    for source, fetch in (("srtm", _opentopo_batch), ("copernicus", _openmeteo_batch)):
+        missing = [k for k in dict.fromkeys(keys) if (source, *k) not in _elev_cache]
+        found: dict[tuple, float] = {}
         try:
-            r = await client.get(OPENTOPO_URL, params={"locations": locs}, timeout=30)
-            r.raise_for_status()
-            data = r.json()
-            results.extend(res.get("elevation") for res in data["results"])
-        except (httpx.HTTPError, KeyError, ValueError):
-            results.extend([None] * len(chunk))
-        # rate limit da API pública (1 req/s); em produção, self-host do opentopodata
-        if i + ELEVATION_BATCH < len(points):
-            await asyncio.sleep(1.0)
-    return results
+            for i in range(0, len(missing), ELEVATION_BATCH):
+                chunk = missing[i : i + ELEVATION_BATCH]
+                values = await fetch(chunk, client)
+                if len(values) != len(chunk) or any(v is None for v in values):
+                    raise ValueError("elevação incompleta")
+                found.update(zip(chunk, values))
+        except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
+            logger.warning("elevação %s falhou: %s", source, type(e).__name__)
+            continue
+        if len(_elev_cache) + len(found) > _ELEV_CACHE_MAX:
+            # mantém o que esta chamada usa
+            kept = {(source, *k): _elev_cache[(source, *k)] for k in keys if (source, *k) in _elev_cache}
+            _elev_cache.clear()
+            _elev_cache.update(kept)
+        _elev_cache.update({(source, *k): float(v) for k, v in found.items()})
+        return [_elev_cache[(source, *k)] for k in keys]
+    return [None] * len(points)
 
 
 # ---------------------------------------------------------------------------

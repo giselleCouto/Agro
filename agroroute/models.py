@@ -226,6 +226,7 @@ class RouteJobResult(BaseModel):
     options: list[RouteOption]     # ordenadas por custo total (melhor primeiro)
     best_option: Optional[str] = None
     savings_vs_worst: float = 0.0  # R$ economizados escolhendo a melhor
+    elevation_ok: bool = True      # False = relevo indisponível, todas as rotas planas
     error: Optional[str] = None
 
 

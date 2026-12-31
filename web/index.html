@@ -193,6 +193,7 @@ body.coop [data-cana],body:not(.coop) [data-coop]{display:none!important}
           <p class="text-sm text-gray-500">Informe origem e destino e receba <b>4 rotas possíveis</b> com custo real.</p>
         </div>
         <div id="results" class="space-y-5 hidden">
+          <div id="elev-warn" class="hidden rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">O serviço de relevo não respondeu agora. As rotas foram comparadas sem subidas e descidas, então o custo pode estar abaixo do real. Calcule de novo em instantes.</div>
           <div id="best-banner"></div>
           <div class="bg-white rounded-xl border p-5"><h3 class="lbl mb-3">Perfil de Elevação — <span id="elev-route-name" class="text-gray-900"></span></h3><div style="height:160px"><canvas id="elev-chart"></canvas></div></div>
           <div id="route-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -574,6 +575,7 @@ function renderResult(result){
   opts.forEach((o,i)=>{const line=L.polyline(o.geometry,{color:routeColor(o,i),weight:i===0?6:4,opacity:i===0?0.9:0.6}).addTo(map).bindTooltip(`${o.name} — ${fN(o.distance_km)} km — ${fR(o.cost.total_cost)}`,{sticky:true});
     line.on('click',()=>selectOption(i)); routeLayers.push(line);});
   if(opts.length)map.fitBounds(L.latLngBounds(opts.flatMap(o=>o.geometry)).pad(0.08));
+  document.getElementById('elev-warn').classList.toggle('hidden', result.elevation_ok!==false || isCoop());
   renderBestBanner(result); renderRouteCards(opts); drawCostChart(opts); selectOption(0); renderSafra();
 }
 function renderBestBanner(result){
@@ -586,7 +588,7 @@ function renderBestBanner(result){
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Distância</span><div class="text-lg font-bold">${fN(best.distance_km)} km</div><span class="text-[10px] text-gray-500">${fN(best.duration_min,0)} min${isCoop()?'':' · '+esc(best.provider)}</span></div>
       <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Consumo</span><div class="text-lg font-bold">${fN(best.cost.fuel_liters)} L</div><span class="text-[10px] text-gray-500">${isCoop()?fN(state.fleet[result.vehicle_id].fuel_km_l)+' km/L':`clima ${esc(best.cost.climate_state)} (k=${best.cost.climate_k_applied})`}</span></div>
-      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Altimetria</span><div class="text-lg font-bold">+${fN(best.ascent_m,0)} m</div><span class="text-[10px] text-gray-500">−${fN(best.descent_m,0)} m</span></div>
+      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Altimetria</span><div class="text-lg font-bold">${result.elevation_ok===false?'indisponível':`+${fN(best.ascent_m,0)} m`}</div><span class="text-[10px] text-gray-500">${result.elevation_ok===false?'':`−${fN(best.descent_m,0)} m`}</span></div>
       <div class="bg-emerald-500 text-white rounded-lg p-3"><span class="text-[10px] uppercase font-semibold opacity-90">Custo/viagem</span><div class="text-lg font-bold">${fR(best.cost.total_cost)}</div>${isCoop()?'<span class="text-[10px] opacity-90">combustível e manutenção</span>':result.savings_vs_worst>0?`<span class="text-[10px] opacity-90">economiza ${fR(result.savings_vs_worst)} vs pior</span>`:''}</div>
     </div></div>`;
   lucide.createIcons();

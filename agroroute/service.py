@@ -144,11 +144,20 @@ async def compute_job(
         if climate_state == ClimateState.AUTO:
             climate_state = ClimateState.SAFRA_MIX
 
-    options = []
-    for raw in raw_routes:
+    # relevo de todas as rotas numa consulta só: ou todas têm, ou nenhuma tem
+    sampled = [None if r.elevations is not None else resample(r.geometry, step_km=0.25)
+               for r in raw_routes]
+    flat = [p for pts in sampled if pts for p in pts]
+    elev = await fetch_elevations(flat, client) if flat else []
+    elevation_ok = all(e is not None for e in elev)
+    options, pos = [], 0
+    for raw, pts in zip(raw_routes, sampled):
+        n = len(pts) if pts else 0
         options.append(
-            await _enrich_and_cost(raw, job, tenant, vehicle, climate_state, climate_k, client)
+            await _enrich_and_cost(raw, job, tenant, vehicle, climate_state, climate_k,
+                                   pts, elev[pos:pos + n] if elevation_ok else None)
         )
+        pos += n
 
     def rank_key(o: RouteOption) -> float:
         base = o.cost.total_cost if o.cost else float("inf")
@@ -165,6 +174,7 @@ async def compute_job(
         options=options,
         best_option=options[0].name if options else None,
         savings_vs_worst=savings,
+        elevation_ok=elevation_ok,
     )
 
 
@@ -175,14 +185,14 @@ async def _enrich_and_cost(
     vehicle,
     climate_state: ClimateState,
     climate_k: float,
-    client: httpx.AsyncClient,
+    sampled: list[list[float]] | None,
+    sampled_elev: list[float] | None,
 ) -> RouteOption:
     if raw.elevations is not None:
         # GraphHopper: geometria já vem com elevação e superfície alinhadas
         points, elevations, surface_lookup = raw.geometry, raw.elevations, raw.surface_by_point
     else:
-        points = resample(raw.geometry, step_km=0.25)
-        elevations = await fetch_elevations(points, client)
+        points, elevations = sampled, sampled_elev
         surface_lookup = {}
 
     # perfil de elevação para o gráfico do front (máx. ~120 pontos)
