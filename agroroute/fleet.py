@@ -179,6 +179,26 @@ def fleet_summary(vehicles_with_maint: list[dict]) -> dict:
 
 
 DEMO_VEHICLES = {
+    "demo-coop": [
+        {"plate": "CO-1A01", "type": "vuc", "display_name": "VUC 01",
+         "odometer_km": 98000, "tire_km": 31000, "brake_km": 22000,
+         "suspension_km": 40000, "engine_hours": 3900, "status": "active"},
+        {"plate": "CO-1B02", "type": "toco", "display_name": "Toco 02",
+         "odometer_km": 182000, "tire_km": 61500, "brake_km": 30000,
+         "suspension_km": 74000, "engine_hours": 8100, "status": "active"},
+        {"plate": "CO-1C03", "type": "toco", "display_name": "Toco 03",
+         "odometer_km": 96000, "tire_km": 24000, "brake_km": 18000,
+         "suspension_km": 39000, "engine_hours": 4200, "status": "active"},
+        {"plate": "CO-1D04", "type": "truck", "display_name": "Truck 04",
+         "odometer_km": 265000, "tire_km": 52000, "brake_km": 46500,
+         "suspension_km": 88000, "engine_hours": 11200, "status": "maintenance"},
+        {"plate": "CO-1E05", "type": "toco", "display_name": "Toco 05",
+         "odometer_km": 143000, "tire_km": 38000, "brake_km": 21000,
+         "suspension_km": 57000, "engine_hours": 6300, "status": "active"},
+        {"plate": "CO-1F06", "type": "vuc", "display_name": "VUC 06",
+         "odometer_km": 51000, "tire_km": 16000, "brake_km": 12500,
+         "suspension_km": 20000, "engine_hours": 2100, "status": "active"},
+    ],
     "sajb": [
         {"plate": "SAJ-1A01", "type": "treminhao", "display_name": "Treminhão 01",
          "odometer_km": 240000, "tire_km": 73000, "brake_km": 31000,

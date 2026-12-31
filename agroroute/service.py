@@ -218,6 +218,7 @@ async def _enrich_and_cost(
         climate_k=climate_k,
         diesel_price=tenant.diesel_price,
         round_trip=job.round_trip,
+        distance_km=raw.distance_km,
     )
     up, down = ascent_descent_m(segments)
     return RouteOption(

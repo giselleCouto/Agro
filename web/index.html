@@ -23,6 +23,8 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
 .leaflet-container{border-radius:.75rem}
 .bar{height:6px;border-radius:9999px;background:#e5e7eb;overflow:hidden}
 .bar>div{height:100%;border-radius:9999px}
+/* cenários: data-cana some na demo de cooperativa; data-coop só aparece nela */
+body.coop [data-cana],body:not(.coop) [data-coop]{display:none!important}
 </style>
 </head>
 <body class="bg-gray-50 text-gray-900">
@@ -52,9 +54,10 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
     <aside class="w-52 shrink-0 border-r bg-white p-3 hidden md:flex flex-col gap-1">
       <div class="nav-item active" data-view="dashboard" onclick="showView('dashboard')"><i data-lucide="layout-dashboard" class="icon-sm"></i> Dashboard</div>
       <div class="nav-item" data-view="rotas" onclick="showView('rotas')"><i data-lucide="route" class="icon-sm"></i> Rotas</div>
+      <div class="nav-item" data-coop data-view="redistribuicao" onclick="showView('redistribuicao')"><i data-lucide="arrow-left-right" class="icon-sm"></i> Redistribuição</div>
       <div class="nav-item" data-view="manutencao" onclick="showView('manutencao')"><i data-lucide="wrench" class="icon-sm"></i> Manutenção</div>
-      <div class="nav-item" data-view="inteligencia" onclick="showView('inteligencia')"><i data-lucide="brain-circuit" class="icon-sm"></i> Inteligência</div>
-      <div class="nav-item" data-view="integracoes" onclick="showView('integracoes')"><i data-lucide="plug" class="icon-sm"></i> Integrações</div>
+      <div class="nav-item" data-cana data-view="inteligencia" onclick="showView('inteligencia')"><i data-lucide="brain-circuit" class="icon-sm"></i> Inteligência</div>
+      <div class="nav-item" data-cana data-view="integracoes" onclick="showView('integracoes')"><i data-lucide="plug" class="icon-sm"></i> Integrações</div>
       <div class="mt-auto text-[10px] text-gray-400 px-2">
         <a href="/#contato" class="hover:text-emerald-600">Falar com a NOKAHI</a><br>contato@nokahi.com
       </div>
@@ -63,9 +66,10 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
     <div class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t z-[1100] flex">
       <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-view="dashboard" onclick="showView('dashboard')">Dashboard</button>
       <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-view="rotas" onclick="showView('rotas')">Rotas</button>
+      <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-coop data-view="redistribuicao" onclick="showView('redistribuicao')">Redistrib.</button>
       <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-view="manutencao" onclick="showView('manutencao')">Manut.</button>
-      <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-view="inteligencia" onclick="showView('inteligencia')">IA</button>
-      <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-view="integracoes" onclick="showView('integracoes')">Conex.</button>
+      <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-cana data-view="inteligencia" onclick="showView('inteligencia')">IA</button>
+      <button class="flex-1 py-2 text-xs font-semibold text-gray-500" data-cana data-view="integracoes" onclick="showView('integracoes')">Conex.</button>
     </div>
 
     <!-- ===================== MAIN ===================== -->
@@ -75,7 +79,7 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
       <div id="demo-banner" class="hidden mb-4 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-sm text-emerald-800">
           <i data-lucide="play-circle" class="icon-sm"></i>
-          <span><b>Modo demonstração</b> — <span id="demo-region"></span>. Teste de até <b>5 rotas</b>; os recursos completos são liberados após contato.</span>
+          <span><b>Modo demonstração</b> — <span id="demo-region"></span>. Teste de até <b>5 rotas</b>; os recursos completos são liberados após contato.<b data-coop> Unidades, frota e histórico são fictícios.</b></span>
         </div>
         <div class="flex items-center gap-3 whitespace-nowrap">
           <div class="text-right">
@@ -94,7 +98,7 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
       <div id="disconnected" class="rounded-xl border border-dashed bg-white p-10 text-center">
         <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3"><i data-lucide="lock" class="w-7 h-7 text-emerald-600"></i></div>
         <h3 class="font-semibold text-lg mb-1">Entre para acessar a plataforma</h3>
-        <p class="text-sm text-gray-500">Use sua chave de acesso, ou <a href="/app?demo=1" class="text-emerald-700 underline">experimente a demo do Triângulo Mineiro (MG)</a>.</p>
+        <p class="text-sm text-gray-500">Use sua chave de acesso<span data-cana>, ou <a href="/app?demo=1" class="text-emerald-700 underline">experimente a demo do Triângulo Mineiro (MG)</a></span>.</p>
       </div>
 
       <!-- ============ VIEW: DASHBOARD ============ -->
@@ -138,11 +142,11 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
           <div class="space-y-2">
             <div class="flex items-center gap-2"><span class="step-dot">1</span><span class="lbl">Origem &amp; Destino</span></div>
             <div class="flex flex-col sm:flex-row gap-3">
-              <div class="flex-1"><label class="lbl mb-1 flex items-center gap-1"><i data-lucide="map-pin" class="icon-xs text-amber-600"></i> Origem (Talhão / Fazenda)</label>
+              <div class="flex-1"><label class="lbl mb-1 flex items-center gap-1"><i data-lucide="map-pin" class="icon-xs text-amber-600"></i> <span data-cana>Origem (Talhão / Fazenda)</span><span data-coop>Unidade de origem</span></label>
                 <div class="flex gap-2"><input id="origin-q" placeholder="Ex: Campo Florido, MG" class="flex-1 px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" onkeydown="if(event.key==='Enter')geocode('origin')">
                   <button onclick="geocode('origin')" class="px-3 py-2 rounded-lg border hover:bg-gray-50"><i data-lucide="search" class="icon-sm text-gray-500"></i></button></div>
                 <span id="origin-coords" class="text-[10px] text-gray-500 mt-0.5 block h-4"></span></div>
-              <div class="flex-1"><label class="lbl mb-1 flex items-center gap-1"><i data-lucide="map-pin" class="icon-xs text-violet-600"></i> Destino (Usina)</label>
+              <div class="flex-1"><label class="lbl mb-1 flex items-center gap-1"><i data-lucide="map-pin" class="icon-xs text-violet-600"></i> <span data-cana>Destino (Usina)</span><span data-coop>Unidade de destino</span></label>
                 <div class="flex gap-2"><input id="dest-q" placeholder="Ex: Usina Delta, MG" class="flex-1 px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" onkeydown="if(event.key==='Enter')geocode('dest')">
                   <button onclick="geocode('dest')" class="px-3 py-2 rounded-lg border hover:bg-gray-50"><i data-lucide="search" class="icon-sm text-gray-500"></i></button></div>
                 <span id="dest-coords" class="text-[10px] text-gray-500 mt-0.5 block h-4"></span></div>
@@ -156,7 +160,16 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
               <button id="rt-on" class="pill active" style="background:#111827;border-color:#111827" onclick="setRoundTrip(true)">Ida (carregado) + Volta (vazio)</button>
               <button id="rt-off" class="pill" onclick="setRoundTrip(false)">Só ida (carregado)</button></div>
           </div>
-          <div class="space-y-3">
+          <div class="space-y-3" data-coop>
+            <div class="flex items-center gap-2"><span class="step-dot">3</span><span class="lbl">Produto</span></div>
+            <div class="flex flex-wrap gap-3 items-end">
+              <label class="text-xs text-gray-500">Defensivo (fictício)<select id="coop-prod" class="block mt-1 px-3 py-2 rounded-lg border text-sm text-gray-900"><option>Herbicida H1</option><option>Fungicida F1</option><option>Inseticida I1</option></select></label>
+              <label class="text-xs text-gray-500">Quantidade (L)<input type="number" id="coop-qty" value="440" min="20" step="20" class="block mt-1 w-28 px-3 py-2 rounded-lg border text-sm text-gray-900"></label>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-3 border"><div id="coop-truck" class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs"></div></div>
+            <p class="text-[11px] text-gray-500">Consumo e manutenção são parâmetros de demonstração. O custo não inclui motorista nem pedágio. As regras de transporte de defensivos ainda dependem de validação.</p>
+          </div>
+          <div class="space-y-3" data-cana>
             <div class="flex items-center gap-2"><span class="step-dot">3</span><span class="lbl">Condições da Operação</span></div>
             <div><label class="lbl mb-2 block">Cenário Climático</label><div id="climate-pills" class="flex flex-wrap gap-2"></div></div>
             <div class="bg-gray-50 rounded-lg p-3 border">
@@ -186,10 +199,10 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
           <div class="bg-white rounded-xl border p-5"><h3 class="lbl mb-2">Composição do custo por rota</h3>
             <div class="flex gap-4 text-[11px] text-gray-500 mb-2">
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#0284c7"></span>Combustível</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#d97706"></span>Pedágio</span>
+              <span data-cana class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#d97706"></span>Pedágio</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#8b5cf6"></span>Manutenção</span></div>
             <div id="cost-chart-box" style="height:150px"><canvas id="cost-chart"></canvas></div></div>
-          <div class="bg-white rounded-xl border p-5"><h3 class="lbl mb-4">Projeção de Safra — economia anual escolhendo a melhor rota</h3>
+          <div data-cana class="bg-white rounded-xl border p-5"><h3 class="lbl mb-4">Projeção de Safra — economia anual escolhendo a melhor rota</h3>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
               <div class="bg-gray-50 rounded-lg p-3 border"><label class="lbl mb-1 block">Caminhões</label><input type="number" id="sf-trucks" value="1" min="1" max="100" class="w-full bg-transparent font-semibold text-sm outline-none" oninput="renderSafra()"></div>
               <div class="bg-gray-50 rounded-lg p-3 border"><label class="lbl mb-1 block">Viagens/dia</label><input type="number" id="sf-trips" value="5" min="1" max="20" class="w-full bg-transparent font-semibold text-sm outline-none" oninput="renderSafra()"></div>
@@ -198,6 +211,11 @@ body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; }
               <div class="bg-violet-50 rounded-lg p-3 border border-violet-200"><label class="lbl mb-1 block" style="color:#7c3aed">Dias efetivos</label><span id="sf-eff" class="font-bold text-violet-700"></span></div></div>
             <div id="safra-result" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div></div>
         </div>
+      </section>
+
+      <!-- ============ VIEW: REDISTRIBUIÇÃO (protótipo, cenário cooperativa) ============ -->
+      <section id="view-redistribuicao" class="hidden">
+        <iframe id="redist-frame" title="Protótipo de redistribuição de defensivos" class="w-full rounded-xl border bg-white" style="height:1500px"></iframe>
       </section>
 
       <!-- ============ VIEW: MANUTENÇÃO ============ -->
@@ -370,7 +388,8 @@ const state = { key:null, config:null, fleet:{}, vehicle:'treminhao', climate:'a
 let map, originMarker=null, destMarker=null, routeLayers=[], staticLayers=[];
 let costChart=null, elevChart=null, dashRoutesChart=null, dashStatusChart=null;
 
-const VEHICLE_COLORS = { treminhao:'#16a34a', rodotrem:'#2563eb', pentatrem:'#7c3aed' };
+const VEHICLE_COLORS = { treminhao:'#16a34a', rodotrem:'#2563eb', pentatrem:'#7c3aed', vuc:'#7c3aed', toco:'#16a34a', truck:'#2563eb' };
+const isCoop = () => document.body.classList.contains('coop');
 const ROUTE_COLORS = ['#16a34a','#2563eb','#f97316','#7c3aed'];
 const CLIMATES = [
   {key:'auto',label:'Automático (chuva real)',icon:'satellite-dish',color:'#059669'},
@@ -402,7 +421,10 @@ async function connect() {
   try {
     state.config = await api('/v1/tenant/config');
     state.isDemo = !!state.config.is_demo;
+    document.body.classList.toggle('coop', state.config.scenario === 'cooperativa');
     state.fleet = await api('/v1/vehicles');
+    if (isCoop()) ['origin-q','dest-q'].forEach(i => document.getElementById(i).placeholder = 'Ex: município, estado');
+    if (!state.fleet[state.vehicle]) state.vehicle = Object.keys(state.fleet)[0];
     const badge = document.getElementById('tenant-badge');
     badge.textContent = '✓ ' + state.config.name.split('—')[0].trim();
     badge.classList.remove('hidden');
@@ -421,12 +443,16 @@ async function connect() {
 function showView(name) {
   if (!state.config) return;
   state.view = name;
-  ['dashboard','rotas','manutencao','inteligencia','integracoes'].forEach(v => {
+  ['dashboard','rotas','redistribuicao','manutencao','inteligencia','integracoes'].forEach(v => {
     document.getElementById('view-'+v).classList.toggle('hidden', v!==name);
   });
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view===name));
   if (name==='rotas') { ensureMap(); setTimeout(()=>map && map.invalidateSize(), 60); }
   if (name==='manutencao') loadMaintenance();
+  if (name==='redistribuicao') {
+    const f=document.getElementById('redist-frame');
+    if (!f.src) { f.onload=()=>{ const fit=()=>{const h=f.contentDocument.body.scrollHeight+2; if(f.offsetWidth&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px';}; new f.contentWindow.ResizeObserver(fit).observe(f.contentDocument.body); fit(); }; f.src='/app/redistribuicao?embed=1'; }
+  }
   if (name==='dashboard') loadDashboard();
   if (name==='inteligencia') loadInteligencia();
   if (name==='integracoes') loadIntegracoes();
@@ -457,7 +483,7 @@ function drawTenantLayers() {
 }
 function setPoint(which,lat,lon,name){
   state[which]=[lat,lon];
-  const mk=L.marker([lat,lon]).addTo(map).bindTooltip(which==='origin'?'🌾 Origem':'🏭 Destino',{permanent:true,direction:'top'});
+  const mk=L.marker([lat,lon]).addTo(map).bindTooltip(isCoop()?(which==='origin'?'Origem':'Destino'):which==='origin'?'🌾 Origem':'🏭 Destino',{permanent:true,direction:'top'});
   if(which==='origin'){if(originMarker)map.removeLayer(originMarker);originMarker=mk;}else{if(destMarker)map.removeLayer(destMarker);destMarker=mk;}
   document.getElementById(which+'-coords').textContent=`${lat.toFixed(5)}, ${lon.toFixed(5)} · ${name}`;
   updateButtons();
@@ -506,11 +532,13 @@ function renderTruckInfo(){
     <div><span class="lbl block">PBT Atual</span><span class="font-semibold">${fN(pbt,1)} t</span></div>
     <div><span class="lbl block">Eixos</span><span class="font-semibold">${v.axles}</span></div>
     <div><span class="lbl block">Diesel</span><span class="font-semibold">${fR(state.config?.diesel_price||6)}/L</span></div>`;
+  if(isCoop())document.getElementById('coop-truck').innerHTML=[['Caminhão',v.name],['Carga máx',v.payload_t+' t'],['Consumo',fN(v.fuel_km_l)+' km/L'],['Manutenção',fR(v.maintenance_rs_km)+'/km'],['Diesel',fR(state.config.diesel_price)+'/L']]
+    .map(([l,x])=>`<div><span class="lbl block">${l}</span><span class="font-semibold">${x}</span></div>`).join('');
 }
 function updateButtons(){const ready=!!(state.config&&state.origin&&state.dest);
   document.getElementById('calc-btn').disabled=!ready; document.getElementById('queue-btn').disabled=!ready;}
 function currentJob(id){return{job_id:id,origin_lat:state.origin[0],origin_lon:state.origin[1],dest_lat:state.dest[0],dest_lon:state.dest[1],
-  vehicle_id:state.vehicle,occupancy:parseInt(document.getElementById('occ').value)/100,round_trip:state.roundTrip,climate:state.climate,max_alternatives:4};}
+  vehicle_id:state.vehicle,occupancy:parseInt(document.getElementById('occ').value)/100,round_trip:state.roundTrip,climate:isCoop()?'seco':state.climate,max_alternatives:4};}
 
 /* ---------- cálculo ---------- */
 async function computeSingle(){
@@ -553,13 +581,13 @@ function renderBestBanner(result){
   document.getElementById('best-banner').innerHTML=`
   <div class="rounded-xl border-2 border-emerald-500 bg-gradient-to-br from-emerald-50 via-white to-emerald-50/40 p-5">
     <div class="flex items-center gap-2 mb-3"><div class="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center"><i data-lucide="trophy" class="icon-sm text-white"></i></div>
-      <span class="text-sm font-bold text-emerald-700">Rota Mais Econômica</span><span class="text-sm font-semibold ml-auto">${esc(best.name)}</span>
+      <span class="text-sm font-bold text-emerald-700">${isCoop()?'Rota de menor custo':'Rota Mais Econômica'}</span>${isCoop()?`<span class="text-xs text-gray-500">${esc(document.getElementById('coop-prod').value)} · ${fN(+document.getElementById('coop-qty').value,0)} L</span>`:''}<span class="text-sm font-semibold ml-auto">${esc(best.name)}</span>
       <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">${result.options.length} rotas comparadas</span></div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Distância</span><div class="text-lg font-bold">${fN(best.distance_km)} km</div><span class="text-[10px] text-gray-500">${fN(best.duration_min,0)} min · ${esc(best.provider)}</span></div>
-      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Consumo</span><div class="text-lg font-bold">${fN(best.cost.fuel_liters)} L</div><span class="text-[10px] text-gray-500">clima ${esc(best.cost.climate_state)} (k=${best.cost.climate_k_applied})</span></div>
+      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Distância</span><div class="text-lg font-bold">${fN(best.distance_km)} km</div><span class="text-[10px] text-gray-500">${fN(best.duration_min,0)} min${isCoop()?'':' · '+esc(best.provider)}</span></div>
+      <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Consumo</span><div class="text-lg font-bold">${fN(best.cost.fuel_liters)} L</div><span class="text-[10px] text-gray-500">${isCoop()?fN(state.fleet[result.vehicle_id].fuel_km_l)+' km/L':`clima ${esc(best.cost.climate_state)} (k=${best.cost.climate_k_applied})`}</span></div>
       <div class="bg-white/70 rounded-lg p-3 border border-emerald-100"><span class="lbl">Altimetria</span><div class="text-lg font-bold">+${fN(best.ascent_m,0)} m</div><span class="text-[10px] text-gray-500">−${fN(best.descent_m,0)} m</span></div>
-      <div class="bg-emerald-500 text-white rounded-lg p-3"><span class="text-[10px] uppercase font-semibold opacity-90">Custo/viagem</span><div class="text-lg font-bold">${fR(best.cost.total_cost)}</div>${result.savings_vs_worst>0?`<span class="text-[10px] opacity-90">economiza ${fR(result.savings_vs_worst)} vs pior</span>`:''}</div>
+      <div class="bg-emerald-500 text-white rounded-lg p-3"><span class="text-[10px] uppercase font-semibold opacity-90">Custo/viagem</span><div class="text-lg font-bold">${fR(best.cost.total_cost)}</div>${isCoop()?'<span class="text-[10px] opacity-90">combustível e manutenção</span>':result.savings_vs_worst>0?`<span class="text-[10px] opacity-90">economiza ${fR(result.savings_vs_worst)} vs pior</span>`:''}</div>
     </div></div>`;
   lucide.createIcons();
 }
@@ -571,14 +599,14 @@ function renderRouteCards(opts){
     const surfTxt=Object.entries(o.surfaces_km).map(([k,v])=>`${SURF_LABEL[k]} ${fN(v)}`).join(' · ');
     return `<div id="rcard-${i}" onclick="selectOption(${i})" class="rounded-xl border p-4 cursor-pointer transition-all hover:shadow-md bg-gradient-to-b ${isBest?'from-emerald-50/60':o.is_safe?'from-gray-50/40':'from-red-50/60'} to-white" style="border-left-width:4px;border-left-color:${color}">
       <div class="flex items-center gap-2 mb-2"><span class="w-3.5 h-3.5 rounded-full ring-2 ring-white shadow-sm" style="background:${color}"></span><span class="font-semibold text-sm">${esc(o.name)}</span>
-        ${isBest?'<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">MAIS ECONÔMICA</span>':''}
+        ${isBest?'<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">'+(isCoop()?'MENOR CUSTO':'MAIS ECONÔMICA')+'</span>':''}
         ${!o.is_safe?`<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">⚠ ${esc(o.urban_violations.join(', '))}</span>`:''}</div>
       <div class="space-y-1.5 text-xs">
         <div class="flex justify-between"><span class="text-gray-500">Distância / tempo</span><span class="font-semibold">${fN(o.distance_km)} km · ${fN(o.duration_min,0)} min</span></div>
         <div class="flex justify-between"><span class="text-gray-500">Consumo</span><span class="font-semibold">${fN(c.fuel_liters)} L · ${fR(c.fuel_cost)}</span></div>
-        <div class="flex justify-between"><span class="text-gray-500">Pedágios (${o.tolls.length})</span><span class="font-semibold">${fR(c.toll_cost)}</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">${isCoop()?'Pedágios':`Pedágios (${o.tolls.length})`}</span><span class="font-semibold">${isCoop()?'não incluído':fR(c.toll_cost)}</span></div>
         <div class="flex justify-between"><span class="text-gray-500">Manutenção</span><span class="font-semibold">${fR(c.maintenance_cost)}</span></div>
-        <div class="flex h-1.5 rounded overflow-hidden gap-0.5 my-1">${surfBar}</div><div class="text-[10px] text-gray-400">${surfTxt}</div>
+        <div data-cana class="flex h-1.5 rounded overflow-hidden gap-0.5 my-1">${surfBar}</div><div data-cana class="text-[10px] text-gray-400">${surfTxt}</div>
         <div class="flex justify-between pt-2 mt-1 border-t"><span class="text-gray-500 font-semibold">CUSTO TOTAL</span><span class="font-bold ${isBest?'text-emerald-600':''}">${fR(c.total_cost)}</span></div>
       </div></div>`;
   }).join(''); lucide.createIcons();
@@ -664,7 +692,7 @@ function renderDashboard(d){
       <span class="ml-auto text-xs font-bold" style="color:${s.c}">${fN(a.wear_pct,0)}%</span></div>`;}).join(''))||'<div class="text-sm text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="icon-sm"></i> Frota em ordem</div>';
   // rotas recentes
   document.getElementById('dash-recent').innerHTML=(d.recent_routes||[]).map(r=>`<div class="flex items-center justify-between text-xs border-b last:border-0 py-1.5">
-    <span class="text-gray-500">${(r.created_at||'').replace('T',' ').slice(5,16)}</span><span class="font-medium">${esc(r.vehicle_id||'')}</span>
+    <span class="text-gray-500">${(r.created_at||'').replace('T',' ').slice(5,16)}</span><span class="font-medium">${esc(isCoop()?(state.fleet[r.vehicle_id]?.name||r.vehicle_id):r.vehicle_id||'')}</span>
     <span>${fN(r.distance_km)} km</span><span class="font-semibold text-emerald-700">${fR(r.total_cost)}</span></div>`).join('')||'<div class="text-sm text-gray-400">Nenhuma rota calculada ainda.</div>';
   lucide.createIcons();
 }
@@ -693,8 +721,8 @@ function renderMaintenance(data){
   }).join(''):'<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-6 text-center text-emerald-700"><i data-lucide="check-circle" class="w-8 h-8 mx-auto mb-2"></i>Tudo em ordem — nenhuma manutenção imediata.</div>';
   document.getElementById('maint-vehicles').innerHTML=data.vehicles.map(v=>`
     <div class="bg-white rounded-xl border p-4"><div class="flex items-center gap-2 mb-3"><i data-lucide="truck" class="icon-sm" style="color:${VEHICLE_COLORS[v.type]||'#666'}"></i>
-      <span class="font-semibold text-sm">${esc(v.display_name||v.plate)}</span><span class="text-[10px] text-gray-500">${esc(v.plate)} · ${esc(v.type)}</span>
-      <span class="ml-auto text-[10px] px-2 py-0.5 rounded-full ${v.status==='active'?'bg-emerald-100 text-emerald-700':v.status==='maintenance'?'bg-amber-100 text-amber-700':'bg-gray-100 text-gray-600'}">${v.status}</span></div>
+      <span class="font-semibold text-sm">${esc(v.display_name||v.plate)}</span><span class="text-[10px] text-gray-500">${esc(v.plate)}${isCoop()?'':' · '+esc(v.type)}</span>
+      <span class="ml-auto text-[10px] px-2 py-0.5 rounded-full ${v.status==='active'?'bg-emerald-100 text-emerald-700':v.status==='maintenance'?'bg-amber-100 text-amber-700':'bg-gray-100 text-gray-600'}">${isCoop()?({active:'operante',maintenance:'em manutenção'}[v.status]||v.status):v.status}</span></div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${v.maintenance.map(p=>{const s=SEV[p.severity];
         return `<div class="${s.bg} ${s.bd} border rounded-lg p-3"><div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold">${p.label}</span><span class="text-[10px] font-semibold" style="color:${s.c}">${fN(p.wear_pct,0)}%</span></div><div class="bar"><div style="width:${p.wear_pct}%;background:${s.c}"></div></div></div>`;
       }).join('')}</div></div>`).join('');
@@ -931,8 +959,8 @@ function renderChatSug(list){
 }
 function seedChat(){
   if(!state.config){ addChatMsg('Olá! Conecte-se com sua chave de acesso (ou use a demo) para eu analisar sua frota, rotas e manutenção.','bot'); return; }
-  addChatMsg('Olá! Sou o assistente analítico da NOKAHI. Posso analisar sua **frota**, **manutenção**, **rotas e economia**, **previsão de demanda** e seu **plano**. O que você quer saber?','bot');
-  renderChatSug(['Quantos caminhões precisam de manutenção?','Qual a economia das minhas rotas?','Qual componente tem maior risco?','Qual a previsão de demanda?']);
+  addChatMsg('Olá! Sou o assistente analítico da NOKAHI. Posso analisar sua **frota**, **manutenção**, **rotas e '+(isCoop()?'custos':'economia')+'**, **previsão de demanda** e seu **plano**. O que você quer saber?','bot');
+  renderChatSug(['Quantos caminhões precisam de manutenção?',isCoop()?'Qual o custo das minhas rotas?':'Qual a economia das minhas rotas?','Qual componente tem maior risco?','Qual a previsão de demanda?']);
 }
 function askChat(q){ document.getElementById('chat-text').value=q; sendChat(); }
 async function sendChat(){
@@ -950,25 +978,29 @@ async function sendChat(){
 }
 
 /* ---------- modo demo ---------- */
+// ?demo=1 = cana (padrão) · ?demo=cooperativa = defensivos entre unidades
+const DEMO_COOP = new URLSearchParams(location.search).get('demo')==='cooperativa';
+const DEMO_QS = DEMO_COOP?'?scenario=cooperativa':'', DEMO_SUF = DEMO_COOP?'_coop':'';
+if(DEMO_COOP)document.body.classList.add('coop');
 async function demoSessionKey(){
   // reaproveita a sessão de demo deste navegador se ainda for válida
-  let key=localStorage.getItem('despaxa_demo_key');
+  let key=localStorage.getItem('despaxa_demo_key'+DEMO_SUF);
   if(key){
     const chk=await fetch('/v1/tenant/config',{headers:{'X-API-Key':key}}).catch(()=>null);
     if(chk&&chk.ok&&((await chk.json()).is_demo)) return key;
   }
   // senão, cria uma nova demonstração isolada (cota própria de 5 rotas)
-  const r=await fetch('/v1/demo/start',{method:'POST'});
+  const r=await fetch('/v1/demo/start'+DEMO_QS,{method:'POST'});
   if(!r.ok) throw new Error('status '+r.status);
   key=(await r.json()).api_key;
-  localStorage.setItem('despaxa_demo_key',key);
+  localStorage.setItem('despaxa_demo_key'+DEMO_SUF,key);
   return key;
 }
 async function initDemo(){
   const params=new URLSearchParams(location.search); if(!params.get('demo'))return;
   try{
     const key=await demoSessionKey();
-    const meta=await fetch('/v1/demo/config').then(r=>r.json()).catch(()=>({region:'Triângulo Mineiro (MG)'}));
+    const meta=await fetch('/v1/demo/config'+DEMO_QS).then(r=>r.json()).catch(()=>({region:'Triângulo Mineiro (MG)'}));
     document.getElementById('apikey').value=key;
     await connect();
     document.getElementById('demo-region').textContent=meta.region||'Triângulo Mineiro (MG)';

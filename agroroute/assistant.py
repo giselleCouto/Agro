@@ -49,7 +49,39 @@ class AnalyticalAgent:
         "Como otimizar várias rotas de uma vez?",
     ]
 
-    def answer(self, tenant_id: str, question: str) -> dict:
+    # trocas de texto no cenário de cooperativa: sem cana e sem promessa de economia
+    COOP_TEXT = [
+        (" — escolher a melhor rota é onde está a economia.", "."),
+        ("frota e turnos na safra", "frota e turnos"),
+        ("O custo real é dimensionado por veículos, rotas, origens e destinos — "
+         "use a calculadora de preço para simular.", "Os valores são definidos com o comercial."),
+        ("rotas e economia", "rotas e custos"), ("rotas/economia", "rotas/custos"),
+        ("Qual a economia das minhas rotas?", "Qual o custo das minhas rotas?"),
+    ]
+    COOP_OPTIMIZE = ("A tela **Redistribuição** mostra um protótipo, com dados fictícios, de como cruzar "
+                     "estoque, validade e consumo por unidade e sugerir transferências. Essa parte ainda "
+                     "não está em operação, e as regras de transporte de defensivos dependem de validação.")
+
+    def answer(self, tenant_id: str, question: str, scenario: str | None = None) -> dict:
+        if scenario != "cooperativa":
+            return self._answer(tenant_id, question)
+        q = _norm(question)
+        if _any(q, "estoque", "validade", "vencer", "vencimento", "transfer", "redistribu", "defensivo"):
+            return {"answer": self.COOP_OPTIMIZE, "data": {}}
+        out = self._answer(tenant_id, question)
+        if out["data"].get("endpoint") == "/v1/optimize":
+            return {"answer": self.COOP_OPTIMIZE, "data": {}}
+
+        def coop(t: str) -> str:
+            for a, b in self.COOP_TEXT:
+                t = t.replace(a, b)
+            return t
+        out["answer"] = coop(out["answer"])
+        if "suggestions" in out["data"]:
+            out["data"]["suggestions"] = [coop(s) for s in out["data"]["suggestions"]]
+        return out
+
+    def _answer(self, tenant_id: str, question: str) -> dict:
         q = _norm(question)
         if not q:
             return self._help()

@@ -85,6 +85,7 @@ def compute_cost(
     climate_k: float,
     diesel_price: float,
     round_trip: bool = True,
+    distance_km: float | None = None,
 ) -> CostBreakdown:
     """Custo total da viagem (ida carregado; volta vazia se round_trip).
 
@@ -103,6 +104,12 @@ def compute_cost(
         maint += _maintenance_cost(segments, vehicle, pbt_empty)
         axles_empty = max(2, vehicle.axles - vehicle.axles_raised_empty)
         toll += _toll_cost(tolls, axles_empty)
+
+    if vehicle.fuel_km_l:
+        # caminhão leve: consumo e manutenção por km, sem rampa, peso ou clima
+        # distância do roteirizador: os trechos reamostrados encurtam as curvas
+        km = (distance_km or sum(s.dist_km for s in segments)) * (2 if round_trip else 1)
+        fuel_l, maint, k_avg = km / vehicle.fuel_km_l, km * vehicle.maintenance_rs_km, 1.0
 
     fuel_cost = fuel_l * diesel_price
     return CostBreakdown(

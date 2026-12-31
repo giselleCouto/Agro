@@ -92,6 +92,32 @@ def generate_route_history(tenant_id: str, n: int = 54) -> list[dict]:
     return rows
 
 
+def generate_coop_history(tenant_id: str, fleet: dict, diesel: float, n: int = 24) -> list[dict]:
+    """Histórico fictício de viagens entre unidades de cooperativa."""
+    now, rows, ids = datetime.now(), [], sorted(fleet)
+    for i in range(n):
+        r = _rng(f"{tenant_id}:coop:{i}")
+        v = fleet[ids[i % len(ids)]]
+        dist = round(r.uniform(25, 120), 1)
+        fuel = 2 * dist / v.fuel_km_l
+        rows.append({
+            "vehicle_id": v.id, "distance_km": dist, "fuel_liters": round(fuel, 1),
+            "total_cost": round(fuel * diesel + 2 * dist * v.maintenance_rs_km, 2), "n_options": 4,
+            "origin_lat": round(-24.6 - r.uniform(0, 0.6), 4), "origin_lon": round(-53.7 - r.uniform(0, 0.5), 4),
+            "dest_lat": round(-24.6 - r.uniform(0, 0.6), 4), "dest_lon": round(-53.7 - r.uniform(0, 0.5), 4),
+            "created_at": now - timedelta(days=r.randint(0, 24), hours=r.randint(0, 23)),
+        })
+    return rows
+
+
+def seed_coop(tenant, route_log) -> int:
+    """Semeia o cenário de cooperativa (idempotente). Sem telemetria de colheita."""
+    if route_log.count(tenant.tenant_id):
+        return 0
+    return route_log.seed_history(
+        tenant.tenant_id, generate_coop_history(tenant.tenant_id, tenant.fleet, tenant.diesel_price))
+
+
 def seed_demo(tenant_id: str, ingest_store, route_log) -> dict:
     """Semeia a operação de demonstração (idempotente)."""
     seeded = {"telemetry": 0, "alarms": 0, "routes": 0}

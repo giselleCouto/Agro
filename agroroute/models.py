@@ -88,6 +88,9 @@ class VehicleSpec(BaseModel):
     height_m: float = 4.4
     maintenance_rs_km: float = 1.20   # R$/km em asfalto, PBT cheio
     requires_aet: bool = True         # exige Autorização Especial de Trânsito
+    # consumo fixo (km/L). O modelo físico é calibrado para CVC pesado e subestima
+    # muito o consumo de caminhão leve; quando informado, substitui o modelo.
+    fuel_km_l: Optional[float] = Field(default=None, gt=0)
 
     @property
     def pbt_t(self) -> float:

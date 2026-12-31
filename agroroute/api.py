@@ -23,6 +23,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+from typing import Literal, Optional
 
 from dotenv import load_dotenv
 
@@ -82,7 +83,7 @@ from .models import (  # noqa: E402
     TenantConfig,
 )
 from .service import compute_batch  # noqa: E402
-from .tenancy import TenantStore  # noqa: E402
+from .tenancy import COOP_TENANT_ID, TenantStore, scenario_of  # noqa: E402
 
 TENANTS_PATH = os.environ.get(
     "AGROROUTE_TENANTS",
@@ -148,6 +149,10 @@ ingest_store = ingest_mod.IngestStore(engine=_engine)
 # assinatura demo perene para o tenant de degustação (MG)
 if store.by_id(DEMO_TENANT_ID):
     ensure_demo_subscription(billing_store, DEMO_TENANT_ID)
+
+if store.by_id(COOP_TENANT_ID):
+    ensure_demo_subscription(billing_store, COOP_TENANT_ID)
+    demo_seed.seed_coop(store.by_id(COOP_TENANT_ID), route_log)
 
 # frota de exemplo para dashboard/manutenção (idempotente)
 for _tid, _vehicles in DEMO_VEHICLES.items():
@@ -225,6 +230,12 @@ def app_page():
     return _page("index.html")
 
 
+@app.get("/app/redistribuicao", include_in_schema=False)
+def redistribution_prototype():
+    """Protótipo de redistribuição de defensivos (dados fictícios, sem backend)."""
+    return _page("redistribuicao.html")
+
+
 @app.get("/admin", include_in_schema=False)
 def admin_page():
     return _page("admin.html")
@@ -246,6 +257,7 @@ def tenant_config(tenant: TenantConfig = Depends(get_tenant)):
         "name": tenant.name,
         "diesel_price": tenant.diesel_price,
         "is_demo": store.is_demo(tenant.tenant_id),
+        "scenario": scenario_of(tenant.tenant_id),
         "avoid_zones": [z.model_dump() for z in tenant.avoid_zones],
         "toll_plazas": [p.model_dump() for p in tenant.toll_plazas],
     }
@@ -253,7 +265,9 @@ def tenant_config(tenant: TenantConfig = Depends(get_tenant)):
 
 @app.get("/v1/vehicles")
 def vehicles(tenant: TenantConfig = Depends(get_tenant)):
-    fleet = {**DEFAULT_FLEET, **tenant.fleet}
+    # no cenário de cooperativa só entram os caminhões leves do próprio tenant
+    base = {} if scenario_of(tenant.tenant_id) else DEFAULT_FLEET
+    fleet = {**base, **tenant.fleet}
     return {vid: v.model_dump() for vid, v in fleet.items()}
 
 
@@ -343,7 +357,7 @@ def dashboard(tenant: TenantConfig = Depends(get_tenant)):
 @app.post("/v1/assistant")
 def assistant(body: dict, tenant: TenantConfig = Depends(get_tenant)):
     question = (body.get("question") or "").strip()
-    return agent.answer(tenant.tenant_id, question)
+    return agent.answer(tenant.tenant_id, question, scenario_of(tenant.tenant_id))
 
 
 @app.get("/v1/assistant/suggestions")
@@ -614,15 +628,26 @@ def intel_telemetria(n: int = 340, tenant: TenantConfig = Depends(get_tenant)):
 # ---------------------------------------------------------------------------
 
 @app.get("/v1/demo/config")
-def demo_config():
+def demo_config(scenario: Optional[Literal["cooperativa"]] = None):
     """Chave e rota de exemplo para a degustação — sem login."""
-    tenant = store.by_id(DEMO_TENANT_ID)
+    tenant = store.by_id(COOP_TENANT_ID if scenario else DEMO_TENANT_ID)
     if not tenant:
         raise HTTPException(status_code=404, detail="demo indisponível")
-    return _demo_meta(tenant.api_key)
+    return _demo_meta(tenant.api_key, scenario)
 
 
-def _demo_meta(api_key: str) -> dict:
+def _demo_meta(api_key: str, scenario: Optional[str] = None) -> dict:
+    if scenario == "cooperativa":
+        # pontos rurais genéricos: não correspondem a unidades de nenhuma cooperativa
+        return {
+            "api_key": api_key,
+            "region": "Oeste do Paraná",
+            "sample": {
+                "origin": {"lat": -24.80, "lon": -53.83, "name": "Unidade de origem (fictícia)"},
+                "dest": {"lat": -24.93, "lon": -54.22, "name": "Unidade de destino (fictícia)"},
+                "vehicle_id": "toco",
+            },
+        }
     return {
         "api_key": api_key,
         "region": "Triângulo Mineiro (MG)",
@@ -652,26 +677,30 @@ def _cleanup_demo_sessions() -> None:
 
 
 @app.post("/v1/demo/start")
-def demo_start():
+def demo_start(scenario: Optional[Literal["cooperativa"]] = None):
     """Inicia uma demonstração ISOLADA para um novo usuário (sem login).
 
     Cada visitante ganha seu próprio sandbox, com cota própria de 5 rotas e dados
     de exemplo — assim a demo nunca 'acaba' para quem chega depois. Sessões antigas
     são recicladas automaticamente (TTL).
     """
-    if not store.by_id(DEMO_TENANT_ID):
+    base_id = COOP_TENANT_ID if scenario else DEMO_TENANT_ID
+    if not store.by_id(base_id):
         raise HTTPException(status_code=404, detail="demo indisponível")
     try:
         _cleanup_demo_sessions()
     except Exception:
         pass  # a limpeza nunca deve impedir a criação de uma nova demo
-    cfg = store.create_demo_session(DEMO_TENANT_ID)
+    cfg = store.create_demo_session(base_id)
     if cfg is None:
         raise HTTPException(status_code=503, detail="não foi possível iniciar a demo")
     ensure_demo_subscription(billing_store, cfg.tenant_id)
-    vehicle_store.seed(cfg.tenant_id, DEMO_VEHICLES.get(DEMO_TENANT_ID, []))
-    demo_seed.seed_demo(cfg.tenant_id, ingest_store, route_log)
-    return _demo_meta(cfg.api_key)
+    vehicle_store.seed(cfg.tenant_id, DEMO_VEHICLES.get(base_id, []))
+    if scenario:
+        demo_seed.seed_coop(cfg, route_log)
+    else:
+        demo_seed.seed_demo(cfg.tenant_id, ingest_store, route_log)
+    return _demo_meta(cfg.api_key, scenario)
 
 
 # ---------------------------------------------------------------------------

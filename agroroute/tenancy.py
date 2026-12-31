@@ -21,6 +21,16 @@ from .models import TenantConfig
 
 # prefixo dos tenants de demonstração efêmeros (um por visitante)
 DEMO_SESSION_PREFIX = "demo-s-"
+# demo base do cenário de cooperativa (defensivos entre unidades)
+COOP_TENANT_ID = "demo-coop"
+
+
+def scenario_of(tenant_id: str) -> str | None:
+    """Cenário de demonstração do tenant (None = padrão). Fica no próprio id,
+    o que evita uma coluna nova no banco de produção."""
+    if tenant_id == COOP_TENANT_ID or tenant_id.startswith(DEMO_SESSION_PREFIX) and "-coop-" in tenant_id:
+        return "cooperativa"
+    return None
 
 
 class TenantStore:
@@ -74,7 +84,8 @@ class TenantStore:
             base = s.get(TenantRow, base_tenant_id)
             if base is None:
                 return None
-            tid = f"{DEMO_SESSION_PREFIX}{int(time.time())}-{secrets.token_hex(3)}"
+            tag = "coop-" if base_tenant_id == COOP_TENANT_ID else ""
+            tid = f"{DEMO_SESSION_PREFIX}{int(time.time())}-{tag}{secrets.token_hex(3)}"
             row = TenantRow(
                 tenant_id=tid, name=f"Demonstração — {base.name}",
                 api_key=f"demo_{secrets.token_urlsafe(18)}",

@@ -62,6 +62,49 @@
         {"name": "Pedágio BR-262 (Nova Ponte)", "lat": -19.5500, "lon": -47.6800, "tariff_per_axle": 2.05, "highway": "BR-262"},
         {"name": "Pedágio BR-153 (Prata)", "lat": -19.2200, "lon": -48.9900, "tariff_per_axle": 1.98, "highway": "BR-153"}
       ]
+    },
+    {
+      "tenant_id": "demo-coop",
+      "name": "Cooperativa (dados fictícios)",
+      "api_key": "demo-coop-2026",
+      "diesel_price": 6.1,
+      "osrm_base_url": "https://router.project-osrm.org",
+      "is_demo": true,
+      "fleet": {
+        "vuc": {
+          "id": "vuc",
+          "name": "VUC",
+          "tare_t": 3,
+          "payload_t": 3,
+          "axles": 2,
+          "length_m": 6.3,
+          "maintenance_rs_km": 0.7,
+          "requires_aet": false,
+          "fuel_km_l": 6.5
+        },
+        "toco": {
+          "id": "toco",
+          "name": "Toco",
+          "tare_t": 5,
+          "payload_t": 7,
+          "axles": 2,
+          "length_m": 9,
+          "maintenance_rs_km": 0.9,
+          "requires_aet": false,
+          "fuel_km_l": 4.5
+        },
+        "truck": {
+          "id": "truck",
+          "name": "Truck",
+          "tare_t": 8,
+          "payload_t": 12,
+          "axles": 3,
+          "length_m": 11,
+          "maintenance_rs_km": 1.1,
+          "requires_aet": false,
+          "fuel_km_l": 3.5
+        }
+      }
     }
   ]
 }
